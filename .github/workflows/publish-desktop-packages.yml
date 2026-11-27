@@ -1,0 +1,23 @@
+name: Attach signed Sooden packages
+on:
+  push:
+    branches: [packages/2.0.6]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and attach the approved server, desktop, and mobile files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          root="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}"
+          files=(Sooden-Setup-2_0_6.exe Sooden-Setup-2_0_6.exe.sig Sooden-Mobile-2_0_6.html.gz Sooden-Mobile-2_0_6.html.gz.sig)
+          for file in "${files[@]}" sooden-server-0.8.4.pkg sooden-2.0.6.sha256; do
+            curl --fail --silent --show-error --retry 3 -o "$file" "$root/$file"
+          done
+          sha256sum -c sooden-2.0.6.sha256
+          gh release upload server-v0.8.4 sooden-server-0.8.4.pkg --repo "$GITHUB_REPOSITORY"
+          gh release upload desktop-v2.0.6 "${files[@]}" --repo "$GITHUB_REPOSITORY"
