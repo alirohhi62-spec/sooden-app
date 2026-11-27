@@ -1,0 +1,21 @@
+name: Attach signed Sooden packages
+on:
+  push:
+    branches: [packages/server-0.8.3]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and attach the server package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          root="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}"
+          for file in sooden-server-0.8.3.pkg server-0.8.3.sha256; do
+            curl --fail --silent --show-error --retry 3 -o "$file" "$root/$file"
+          done
+          sha256sum -c server-0.8.3.sha256
+          gh release upload server-v0.8.3 sooden-server-0.8.3.pkg --repo "$GITHUB_REPOSITORY"
