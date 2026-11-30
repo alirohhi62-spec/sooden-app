@@ -1,0 +1,19 @@
+name: Attach verified desktop 2.0.14 packages
+on:
+  push:
+    branches: [staging/desktop-v2.0.14]
+    paths: ['packages/**']
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload signed files to the draft
+        run: |
+          set -euo pipefail
+          gh release upload desktop-v2.0.14 packages/* --repo "$GITHUB_REPOSITORY"
+          gh release view desktop-v2.0.14 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.size] | @tsv'
