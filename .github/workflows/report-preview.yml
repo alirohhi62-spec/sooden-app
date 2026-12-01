@@ -1,0 +1,17 @@
+name: Attach schematic report preview
+on:
+  push:
+    branches: [preview/schematic-report-cards]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh release create preview-schematic-report-cards Sooden-Schematic-Report-Preview.html \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'پیش‌نمایش گزارش سرخط سودن' --notes 'پیش‌نمایش HTML با داده‌های نمونه برای بررسی طرح گزارش.'
