@@ -1,0 +1,17 @@
+name: Attach SIM15 alarm test HEX
+on:
+  push:
+    branches: [preview/sim15-alarm-touch-80ms]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh release create test-sim15-alarm-touch-80ms Sooden-SIM15-Alarm-Touch-Test.hex \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'فایل آزمایشی تاچ دزدگیر پنل ۱۵ پل' --notes 'Intel HEX آزمایشی برای ATmega64 دزدگیر.'
