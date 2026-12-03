@@ -1,0 +1,17 @@
+name: Attach panel design preview
+on:
+  push:
+    branches: [preview/corel-drag-connector]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh release create preview-corel-drag-connector Sooden-Corel-Drag.bas \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'ماکروی آزمایشی کورل و سودن' --notes 'نمونهٔ تعاملی با دادهٔ آزمایشی.'
