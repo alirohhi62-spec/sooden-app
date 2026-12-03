@@ -1,0 +1,17 @@
+name: Attach panel design preview
+on:
+  push:
+    branches: [preview/real-shipping-network]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh release create preview-real-shipping-network Sooden-Real-Shipping-Network-Preview.html \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'پیش‌نمایش طرح نهایی پنل سودن' --notes 'نمونهٔ تعاملی با دادهٔ آزمایشی.'
