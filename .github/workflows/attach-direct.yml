@@ -1,0 +1,41 @@
+name: Attach signed desktop 2.0.18 packages
+on:
+  push:
+    branches: [staging/direct-desktop-v2.0.20]
+    paths: ['packages/**']
+permissions:
+  contents: write
+jobs:
+  verify-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/alirohhi62-spec/sooden-app/releases/download/desktop-v2.0.19/Sooden-Setup-2_0_19.exe'
+          Invoke-WebRequest $url -OutFile old.exe
+          $old = Start-Process -FilePath (Resolve-Path old.exe) -ArgumentList '/S' -Wait -PassThru
+          if ($old.ExitCode -ne 0) { throw "Base install exit $($old.ExitCode)" }
+          $dir = (Get-ItemProperty 'HKCU:\Software\SoodenPanel').InstallDir
+          $app = Join-Path $dir 'Sooden.exe'
+          $before = (Get-FileHash $app).Hash
+          $env:SOODEN_REPAIR_CI = '1'
+          $repair = Start-Process -FilePath (Resolve-Path packages/Sooden-2_0_20-Direct-Update.exe) -Wait -PassThru
+          if ($repair.ExitCode -ne 0) {
+            Get-Content (Join-Path $env:TEMP Sooden-2.0.20-repair.log) -ErrorAction SilentlyContinue
+            throw "Repair exit $($repair.ExitCode)"
+          }
+          if ((Get-FileHash $app).Hash -ne $before) { throw 'Sooden.exe was modified' }
+          if ((Get-Content (Join-Path $dir 'resources\app\package.json') -Raw | ConvertFrom-Json).version -ne '2.0.20') { throw 'Wrong version' }
+  attach:
+    needs: verify-windows
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          gh release upload desktop-v2.0.20 packages/Sooden-2_0_20-Direct-Update.exe --repo "$GITHUB_REPOSITORY"
+          gh release view desktop-v2.0.18 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.size] | @tsv'
