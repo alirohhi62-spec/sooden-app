@@ -1,0 +1,70 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>سودن | طرح نهایی و تحویل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191c;color:#dad6ce;font:15px/1.7 Tahoma,sans-serif}main{max-width:1160px;margin:auto;padding:24px}h1{font-size:24px;margin:2px 0}h2{font-size:18px;margin:0 0 12px}p{margin:4px 0 16px}.muted{color:#aab2ba}.grid{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-top:20px;align-items:start}section,article,dialog{background:#1f2226;border:1px solid #3b4149;border-radius:12px;padding:16px;color:inherit}article+article{margin-top:12px}button,input{font:inherit;border:1px solid #444d58;border-radius:7px;background:#17191c;color:inherit;padding:7px 10px}button{cursor:pointer}button.primary{background:#e3a54a;color:#20170a;font-weight:bold;border-color:#e3a54a}input{width:100%;min-width:0}label{display:block}.fields,.location,.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.fields label,.location label{flex:1 1 125px}.location label.qty{flex:0 0 78px}.location{margin:8px 0}.actions{margin-top:14px}.pick{padding:10px;border:1px dashed #646d78;border-radius:9px;margin:12px 0}.art{width:100%;padding:0;display:grid;place-items:center;min-height:110px;background:#121417;margin:8px 0}.art img,dialog img{max-width:100%;max-height:70vh;object-fit:contain}.sample{margin:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:24px;min-width:210px;border:3px double #b7bfca;background:#090a0d;color:#eef3f8;text-align:center}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.total{color:#f3be72;font-weight:bold}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:7px 4px;border-bottom:1px solid #353b44}th:last-child,td:last-child{text-align:center}.status{min-height:1.7em;margin:8px 0 0}dialog{max-width:min(95vw,1000px)}dialog::backdrop{background:#000b}@media(max-width:750px){main{padding:12px}.grid{grid-template-columns:1fr}}
+</style>
+<main><header><small class="muted">پروندهٔ مشتری / پروژهٔ نمونه</small><h1>طرح نهایی و تحویل</h1></header>
+<div class="grid">
+<section><h2>افزودن طرح پنل</h2><form id="form">
+<div class="fields"><label>شناسهٔ طرح<input id="code" required placeholder="A02"></label><label>مدل پنل<input id="model" required placeholder="پنل ۴ پل"></label></div>
+<div class="pick"><label>تصویر پنل از کورل<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required></label><small class="muted">در CorelDRAW شکل را انتخاب کنید و با Ctrl+E و گزینهٔ Selected only، PNG بگیرید.</small><img id="thumb" hidden alt="تصویر انتخاب‌شده" style="max-width:100%;max-height:150px;display:block;margin:auto"></div>
+<strong>محل‌های نصب این طرح</strong><div id="rows"></div>
+<button id="add" type="button">+ افزودن محل نصب</button>
+<div class="actions"><button type="submit" class="primary">ثبت کارت و نمایش نمونهٔ نهایی</button></div><p class="status" role="status" id="status"></p></form></section>
+<section><div class="head"><h2>کارت‌های طرح نهایی</h2><small class="muted">پیش‌نمایش پروندهٔ مشتری</small></div><div id="cards"></div></section>
+</div></main>
+<dialog id="zoom"><form method="dialog"><button>بستن تصویر</button></form><div id="zoomArt"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const fa=n=>n.toLocaleString('fa-IR');
+const cards=[{code:'A01',model:'پنل لمسی ۴ پل',sample:true,places:[['طبقهٔ اول · واحد ۱ · پذیرایی',1],['طبقهٔ دوم · واحد ۱ · پذیرایی',1],['طبقهٔ سوم · واحد ۱ · پذیرایی',1]]}];
+let selectedImage='';
+const node=(tag,text,cls)=>{const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item};
+function addPlace(){
+ const row=node('div',undefined,'location');
+ for(const [label,placeholder,cls] of [['محل نصب','طبقه، واحد و اتاق',''],['تعداد','۱','qty']]){
+  const field=node('label',label,cls);const input=node('input');input.required=true;input.placeholder=placeholder;
+  if(cls){input.type='number'; input.min=1;input.max=9999;input.value=1;}field.append(input);row.append(field);
+ }
+ const remove=node('button','حذف');remove.type='button';remove.onclick=()=>{if($('rows').children.length>1)row.remove();};row.append(remove);$('rows').append(row);
+}
+function artwork(card){
+ if(card.sample){const panel=node('div',undefined,'sample');for(const key of ['لوستر','هالوژن','آویز','تراس'])panel.append(node('span',key));return panel;}
+ const img=node('img');img.src=card.image;img.alt='شکل '+card.model;return img;
+}
+function render(){
+ $('cards').replaceChildren();
+ for(const card of cards){
+  const article=node('article');
+  const top=node('div',undefined,'head');
+  top.append(node('strong',card.code+' · '+card.model),node('span','جمع '+fa(card.places.reduce((sum,[,qty])=>sum+qty,0))+' عدد','total'));
+  const picture=node('button',undefined,'art');picture.type='button';picture.setAttribute('aria-label','بزرگ‌نمایی طرح '+card.code);picture.append(artwork(card));picture.onclick=()=>{$('zoomArt').replaceChildren(artwork(card));$('zoom').showModal();};
+  const table=node('table');const head=table.createTHead().insertRow();head.append(node('th','محل نصب'),node('th','تعداد'));
+  const body=table.createTBody();for(const [place,qty] of card.places)body.insertRow().append(node('td',place),node('td',fa(qty)));
+  article.append(top,picture,table);$('cards').append(article);
+ }
+}
+$('file').onchange=()=>{
+ if(selectedImage)URL.revokeObjectURL(selectedImage);
+ selectedImage='';$('thumb').hidden=true;$('thumb').removeAttribute('src');$('file').setCustomValidity('');
+ const file=$('file').files[0];
+ if(!file)return;
+ if(!/\.(png|jpe?g|webp)$/i.test(file.name)){$('file').setCustomValidity('خروجی تصویری PNG، JPG یا WebP انتخاب کنید.');$('file').reportValidity();return;}
+ const url=URL.createObjectURL(file); const probe=new Image();
+ probe.onload=()=>{if($('file').files[0]!==file){URL.revokeObjectURL(url);return;}selectedImage=url;$('thumb').hidden=false;$('thumb').src=url;};
+ probe.onerror=()=>{URL.revokeObjectURL(url);if($('file').files[0]===file){$('file').setCustomValidity('تصویر باز نشد. خروجی تصویر را دوباره بگیرید.');$('file').reportValidity();}};
+ probe.src=url;
+};
+$('add').onclick=addPlace;
+$('form').onsubmit=e=>{
+ e.preventDefault();if(!selectedImage)return;
+ const code=$('code').value.trim(),model=$('model').value.trim();
+ const places=Array.from($('rows').querySelectorAll('.location'),row=>{const [place,qty]=row.querySelectorAll('input');return [place.value.trim(),Number(qty.value)]});
+ if(!code||!model||places.some(([place])=>!place)){$('status').textContent='شناسه، مدل و محل نصب را وارد کنید.';return;}
+ if(cards.some(card=>card.code.toLowerCase()===code.toLowerCase())){$('status').textContent='این شناسه قبلاً ثبت شده است.';return;}
+ cards.unshift({code,model,image:selectedImage,places});selectedImage='';
+ $('form').reset();$('thumb').hidden=true;$('thumb').removeAttribute('src');$('rows').replaceChildren();addPlace();render();
+ $('status').textContent='کارت '+code+' در نمونهٔ نهایی نمایش داده شد.';
+ $('cards').firstElementChild.scrollIntoView({block:'nearest'});
+};
+addPlace();render();
+</script></html>
