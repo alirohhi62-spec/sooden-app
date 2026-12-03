@@ -1,0 +1,170 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سودن | طرح و کارگاه</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191c;color:#eee9df;font:14px/1.7 Tahoma,sans-serif}main{max-width:1170px;margin:auto;padding:20px}header,.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0}h3{margin:0}.muted{color:#bac2ca}section,article,dialog{background:#1f2226;border:1px solid #444c56;border-radius:12px;padding:14px;color:inherit;margin:12px 0}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}label{display:grid;gap:3px}input,select,button{font:inherit;background:#17191c;color:inherit;border:1px solid #57616e;border-radius:7px;padding:6px 9px}input,select{width:100%;min-width:0}button{cursor:pointer}button.primary,button[aria-pressed=true]{background:#e3a54a;color:#241900;font-weight:bold}.badge{color:#ffd18d;font-weight:bold}.drop{padding:10px;border:1px dashed #737d89;border-radius:8px;margin:8px 0}.drop:focus,.drop.over{outline:2px solid #e3a54a}.picture{width:var(--width);max-width:100%;aspect-ratio:var(--ratio);margin:8px 0;background:#0d1014;border:3px double #a8b2be;border-radius:7px;display:grid;place-items:center;overflow:hidden;padding:0}.picture img{width:100%;height:100%;min-height:0;object-fit:scale-down}.picture img.vector{object-fit:contain}.picture .fake{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;color:#dedede}table{width:100%;border-collapse:collapse;text-align:right}th,td{border-bottom:1px solid #444c56;padding:7px;text-align:right}th{background:#2b3038}dialog{max-width:95vw}dialog img{max-width:85vw;max-height:70vh}.notice{min-height:1.6em;color:#ffcb78}#print{display:none}@media print{body{background:white;color:black}main{display:none}#print{display:block}#print article{background:white;color:black;break-inside:avoid}th{background:#eee}#print .picture{print-color-adjust:exact}}
+</style>
+<main><header><div><small class="muted">سامانه سودن · پروژهٔ نمونه</small><h1>طرح نهایی و کارهای کارگاه</h1></div><div>مشتری نمونه · پروژهٔ پیروزی</div></header>
+<nav class="bar" aria-label="نمای پروژه" style="justify-content:flex-start;margin-top:14px"><button data-view="design">لیست طرح از سرخط</button><button data-view="work">کارهای کارگاه</button><button data-view="models">مدیریت مدل‌ها</button><button data-view="customer">پروندهٔ مشتری · مراحل تولید</button></nav>
+<p id="notice" class="notice" role="status"></p><div id="view"></div></main><div id="print"></div>
+<dialog id="zoom"><form method="dialog"><button>بستن</button></form><img alt="شکل پنل"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const fa=n=>n.toLocaleString('fa-IR');
+const models=[['دزدگیر سیم‌کارتی',270,200],['۱۰ پل دزدگیردار ساده',240,160],['۱۲ پل اقتصادی',210,140],['۸ پل ساده',180,100],['۶ پل',110,125],['۴ پل',100,100]];
+const emptyRun=()=>({qty:0,note:''});
+const example={revision:0,rows:[
+ {id:'A01',place:'طبقهٔ اول · واحد ۱ · پذیرایی',model:1,qty:3,text:'لوستر، هالوژن، نور مخفی',feature:'ریموت دارد',image:'',program:0,assembly:0,test:0,ready:0,ship:[emptyRun(),emptyRun(),emptyRun()]},
+ {id:'A02',place:'طبقهٔ دوم · واحد ۲ · اتاق خواب',model:5,qty:6,text:'چراغ اتاق، آویز',feature:'',image:'',program:0,assembly:0,test:0,ready:0,ship:[emptyRun(),emptyRun(),emptyRun()]}
+]};
+const key='sooden-workshop-workflow-preview';
+let data=structuredClone(example), view='design';
+try{const prior=JSON.parse(localStorage.getItem(key));if(prior?.rows?.length){data=prior;if(prior.models)models.splice(0,models.length,...prior.models);}}catch{}
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const say=text=>$('notice').textContent=text;
+function store(){try{localStorage.setItem(key,JSON.stringify({...data,models}));return true}catch{return false}}
+function message(text){say(store()?text:'ثبت در این صفحه انجام شد. حافظهٔ مرورگر در دسترس نیست.');}
+function button(text,run,cls){const b=el('button',text,cls);b.type='button';b.onclick=run;return b;}
+function field(label,value,type='text'){
+ const l=el('label',label),i=el('input');i.type=type;i.value=value;if(type==='number'){i.min=0;i.step=1;}l.append(i);return [l,i];
+}
+function number(input){return input.value===''?0:Number(input.value)}
+const steps=[['program','پروگرام'],['assembly','مونتاژ'],['test','تست موفق'],['ready','آمادهٔ تحویل']];
+const sent=row=>row.ship.reduce((n,stage)=>n+stage.qty,0);
+function picture(row,interactive=true){
+ const [,width,height]=models[row.model];
+ const p=el(interactive?'button':'div',undefined,'picture');p.style.setProperty('--width',(width/Math.max(300,...models.map(model=>model[1]))*100)+'%');p.style.setProperty('--ratio',width+' / '+height);
+ if(row.image){const img=el('img');img.src=row.image;if(row.imageVector)img.className='vector';img.alt='شکل پنل '+row.id;p.append(img);}
+ else {const sample=el('div',undefined,'fake');for(const t of ['لوستر','هالوژن','آویز','تراس'])sample.append(el('span',t));p.append(sample);}
+ if(interactive){p.type='button';p.title='نمایش تصویر';p.onclick=()=>{if(!row.image){say('این تصویر نمونه است. در لیست طرح، تصویر پنل خودت را وارد کن.');return;}const dialog=$('zoom');dialog.querySelector('img').src=row.image;dialog.showModal();};}
+ return p;
+}
+function title(row){
+ const top=el('div',undefined,'bar');top.append(el('h3',row.id+' · '+models[row.model][0]),el('span','تعداد درخواستی '+fa(row.qty),'badge'));return top;
+}
+function addImage(zone,row,preview){
+ let sequence=0;
+ async function load(dt){
+  const id=++sequence;
+  const imageType=/^image\/(svg\+xml|png|jpeg|webp)$/i;
+  const files=Array.from(dt.files||[]).filter(f=>imageType.test(f.type));
+  const candidates=files.length?files:Array.from(dt.items||[]).filter(i=>i.kind==='file'&&imageType.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);
+  const svg=dt.getData?.('image/svg+xml');
+  if(svg)candidates.unshift(new Blob([svg],{type:'image/svg+xml'}));
+  if(!candidates.length){say('تصویر دریافت نشد. شکل را در کورل کپی کن، یا خروجی SVG شکل انتخاب‌شده را وارد کن.');return;}
+  function decode(file){
+   return new Promise(resolve=>{
+    const reader=new FileReader();reader.onerror=()=>resolve(null);
+    reader.onload=()=>{const img=new Image();img.onerror=()=>resolve(null);img.onload=()=>resolve({data:reader.result,vector:file.type==='image/svg+xml',width:img.naturalWidth,height:img.naturalHeight});img.src=reader.result;};
+    reader.readAsDataURL(file);
+   });
+  }
+  const options=(await Promise.all(candidates.map(decode))).filter(Boolean);
+  if(id!==sequence)return;
+  const best=options.find(item=>item.vector)||options.sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+  if(!best){say('فایل تصویر خوانده نشد.');return;}
+  row.image=best.data;row.imageVector=best.vector;preview.replaceChildren(picture(row));
+  if(best.vector){message('تصویر برداری '+row.id+' ثبت شد.');return;}
+  const size=fa(best.width)+' × '+fa(best.height)+' پیکسل';
+  message('تصویر '+row.id+' با وضوح '+size+' ثبت شد.'+(best.width<1000?' برای خواناتر شدن نوشته‌ها، خروجی SVG یا PNG با وضوح بالاتر وارد کن.':''));
+ }
+ zone.tabIndex=0;
+ zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};
+ zone.ondragleave=()=>zone.classList.remove('over');
+ zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');load(e.dataTransfer)};
+ zone.onpaste=e=>{e.preventDefault();load(e.clipboardData)};
+ const file=el('input');file.type='file';file.accept='image/svg+xml,image/png,image/jpeg,image/webp,.svg';file.setAttribute('aria-label','انتخاب تصویر '+row.id);file.onchange=()=>load(file);zone.append(file);
+}
+function design(){
+ const box=el('section');box.append(el('h2','لیست طراحی از سرخط مشتری'),el('p','محل نصب هر ردیف از کارت سرخط خوانده شده است.','muted'));
+ const edits=[];
+ for(const row of data.rows){
+  const card=el('article');const heading=title(row);card.append(heading);
+  const grid=el('div',undefined,'fields'), model=el('label','مدل پنل'), select=el('select');
+  models.forEach(([name,,,hidden],i)=>{if(hidden&&row.model!==i)return;const option=el('option',name);option.value=i;select.append(option)});select.value=row.model;model.append(select);
+  const [q,qi]=field('تعداد درخواستی',row.qty,'number');
+  const [place,placeInput]=field('محل نصب',row.place);placeInput.required=true;
+  const [f,fi]=field('مشخصهٔ قابل مشاهده',row.feature);fi.placeholder='مثلاً ریموت دارد';
+  const thumb=el('div');thumb.append(picture(row));select.onchange=()=>thumb.replaceChildren(picture({...row,model:Number(select.value)}));
+  grid.append(model,place,q,f);card.append(grid,thumb);
+  const zone=el('div','شکل پنل را اینجا رها کن یا Ctrl+V بزن.','drop');addImage(zone,row,thumb);card.append(zone);
+  edits.push({row,select,qi,placeInput,fi});box.append(card);
+ }
+ box.append(button('ثبت لیست و رفتن به کارگاه',()=>{
+  if(edits.some(({row,qi})=>!Number.isInteger(number(qi))||number(qi)<1||number(qi)<row.program)){say('تعداد باید عدد صحیح مثبت و دست‌کم برابر تعداد پروگرام‌شده باشد.');return;}
+  if(edits.some(({placeInput})=>!placeInput.value.trim())){say('محل نصب هر ردیف را وارد کن.');return;}
+  for(const {row,select,qi,placeInput,fi} of edits){Object.assign(row,{model:Number(select.value),qty:number(qi),place:placeInput.value.trim(),feature:fi.value.trim()});}
+  data.revision++;go('work');message('لیست طرح و کارگاه ثبت شد.');
+ },'primary'));return box;
+}
+function work(){
+ const box=el('section');box.append(el('h2','ثبت مراحل در صفحهٔ کارگاه'),el('p','پروگرام، مونتاژ، تست، تحویل به انبار و ارسال مشتری را در همین صفحه ثبت کن.','muted'));
+ if(!data.revision){box.append(button('باز کردن لیست طرح',()=>go('design')));return box;}
+ const edits=[];
+ for(const row of data.rows){
+  const card=detailCard(row);const grid=el('div',undefined,'fields'),inputs={};
+  for(const [k,label] of steps){const [l,i]=field(k==='ready'?'تحویل به انبار':label,row[k],'number');inputs[k]=i;grid.append(l);}
+  card.append(grid,el('h3','ارسال در سه مرحله'));
+  const table=el('table');const h=table.createTHead().insertRow();for(const t of ['مرحله','تعداد ارسال واقعی','علت کسری / توضیح'])h.append(el('th',t));
+  const body=table.createTBody();const ships=row.ship.map((s,i)=>{
+   const tr=body.insertRow();tr.append(el('td','ارسال '+fa(i+1)));
+   const qty=el('input');qty.type='number';qty.min=0;qty.step=1;qty.value=s.qty;qty.setAttribute('aria-label',row.id+' تعداد ارسال '+(i+1));
+   const note=el('input');note.value=s.note;note.setAttribute('aria-label',row.id+' توضیح ارسال '+(i+1));
+   tr.insertCell().append(qty);tr.insertCell().append(note);return {qty,note};
+  });
+  card.append(table,el('p','ارسال‌شده '+fa(sent(row))+' · ماندهٔ تحویل '+fa(row.qty-sent(row)),'badge'));
+  box.append(card);edits.push({row,inputs,ships});
+ }
+ box.append(button('ثبت مراحل و به‌روزرسانی پرونده',()=>{
+  const changes=edits.map(({row,inputs,ships})=>({row,counts:Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,number(i)])),ship:ships.map(({qty,note})=>({qty:number(qty),note:note.value.trim()}))}));
+  for(const {row,counts,ship} of changes){
+   const {program,assembly,test,ready}=counts;
+   const values=[row.qty,program,assembly,test,ready,ship.reduce((n,s)=>n+s.qty,0)];
+   if([...values,...ship.map(s=>s.qty)].some(n=>!Number.isInteger(n)||n<0)||values.some((n,i)=>i>0&&n>values[i-1])){say('ردیف '+row.id+' را بررسی کن. تعداد هر مرحله باید حداکثر برابر مرحلهٔ قبل باشد.');return;}
+  }
+  for(const {row,counts,ship} of changes)Object.assign(row,counts,{ship});
+  data.revision++;render();message('مراحل ثبت و گزارش پرونده به‌روزرسانی شد.');
+ },'primary'));return box;
+}
+function detailCard(row,interactive=true){
+ const card=el('article');card.append(title(row),el('div',row.place,'muted'));
+ if(row.feature)card.append(el('div',row.feature,'badge'));
+ if(row.text)card.append(el('div','نوشتار · '+row.text,'muted'));
+ card.append(picture(row,interactive));return card;
+}
+function report(interactive=true){
+ const box=el('section');box.append(el('h2','مراحل تولید · مشتری نمونه'),el('p','پروژهٔ پیروزی · نسخهٔ گزارش '+fa(data.revision),'muted'));
+ if(!data.revision){box.append(el('p','پس از ثبت لیست طرح، مراحل اینجا نمایش داده می‌شود.'));return box;}
+ const total=(key)=>data.rows.reduce((n,r)=>n+r[key],0);
+ box.append(el('p',[...steps.map(([k,label])=>label+' '+fa(total(k))), 'ارسال '+fa(data.rows.reduce((n,r)=>n+sent(r),0))].join(' · ')));
+ for(const row of data.rows){
+  const card=detailCard(row,interactive);card.append(el('p',steps.map(([k,label])=>label+' '+fa(row[k])).join(' · ')));
+  const table=el('table');const h=table.createTHead().insertRow();for(const t of ['مرحله','ارسال‌شده','توضیح'])h.append(el('th',t));
+  const body=table.createTBody();
+  row.ship.forEach((s,i)=>body.insertRow().append(el('td','ارسال '+fa(i+1)),el('td',fa(s.qty)),el('td',s.note||'—')));
+  card.append(table,el('p','ماندهٔ تحویل '+fa(row.qty-sent(row)),'badge'));box.append(card);
+ }
+ if(interactive)box.append(button('چاپ / ذخیرهٔ PDF آخرین گزارش',()=>{$('print').replaceChildren(report(false));window.print();},'primary'));
+ return box;
+}
+function manageModels(){
+ const box=el('section');box.append(el('h2','مدل‌های پنل'));
+ models.forEach(([name,,,hidden],i)=>{
+  if(hidden)return;
+  const line=el('div',undefined,'bar');line.append(el('span',name),button('حذف از فهرست',()=>{models[i][3]=true;render();message('مدل از انتخاب‌های جدید حذف شد.');}));box.append(line);
+ });
+ const fields=el('div',undefined,'fields');
+ const [n,ni]=field('نام مدل',''),[w,wi]=field('عرض شیشه (میلی‌متر)','','number'),[h,hi]=field('ارتفاع شیشه (میلی‌متر)','','number');
+ fields.append(n,w,h);box.append(fields,button('افزودن مدل',()=>{
+  const width=number(wi),height=number(hi),name=ni.value.trim();
+  if(!name||width<=0||height<=0||width>2000||height>2000||!Number.isFinite(width+height)){say('نام مدل و ابعاد معتبر را وارد کن.');return;}
+  if(models.some(([m,,,hidden])=>m===name&&!hidden)){say('این مدل قبلاً ثبت شده است.');return;}
+  models.push([name,width,height]);render();message('مدل جدید به فهرست انتخاب اضافه شد.');
+ },'primary'));return box;
+}
+function render(){
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+ $('view').replaceChildren(view==='design'?design():view==='work'?work():view==='models'?manageModels():report());
+}
+function go(next){view=next;say('');render();}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
+render();
+</script></html>
