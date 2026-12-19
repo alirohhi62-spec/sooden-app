@@ -1,0 +1,18 @@
+name: Attach four-pole Wi-Fi test firmware
+on:
+  push:
+    branches: [staging/test-4p-wifi-v1]
+    paths: ['packages/**']
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          gh release upload test-4p-wifi-v1 packages/* --repo "$GITHUB_REPOSITORY"
+          gh release view test-4p-wifi-v1 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.size] | @tsv'
